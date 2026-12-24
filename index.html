@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#111119" />
+    <meta name="description" content="เกมจังหวะที่เล่นด้วยการแตะนิ้วและกล้อง" />
+    <link rel="icon" type="image/png" href="/art/logo.png" />
+    <style>
+      body { margin: 0; background: #111119; }
+      #splash { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: radial-gradient(ellipse at center, #242039, #111119 62%); color: #f5f3fa; transition: opacity 180ms ease; }
+      #splash.splash-leaving { opacity: 0; }
+      .splash-content { display: grid; justify-items: center; gap: 12px; font: 750 32px 'Space Grotesk Variable', system-ui, sans-serif; letter-spacing: -.045em; }
+      .splash-content img { width: 104px; height: 104px; object-fit: contain; filter: drop-shadow(0 0 24px #c5fa7655); animation: splash-in 340ms ease-out both; }
+      .splash-content b { color: #c5fa76; }
+      .splash-line { width: 84px; height: 2px; margin-top: 7px; border-radius: 2px; background: #3a3747; overflow: hidden; }
+      .splash-line::before { content: ''; display: block; width: 45%; height: 100%; border-radius: inherit; background: #c5fa76; animation: splash-line 720ms ease-in-out infinite alternate; }
+      @keyframes splash-in { from { transform: scale(.82); opacity: .3; } }
+      @keyframes splash-line { from { transform: translateX(-65%); } to { transform: translateX(162%); } }
+      @media (prefers-reduced-motion: reduce) { #splash, .splash-content img, .splash-line::before { transition: none; animation: none; } }
+    </style>
+    <title>NeuroTap — เกมจังหวะปลายนิ้ว</title>
+  </head>
+  <body>
+    <div id="splash" role="status" aria-label="กำลังโหลด NeuroTap">
+      <div class="splash-content">
+        <img src="/art/logo.png" alt="" width="104" height="104" fetchpriority="high" />
+        <span>NeuroTap<b>.</b></span>
+        <div class="splash-line" aria-hidden="true"></div>
+      </div>
+    </div>
+    <div id="app" inert></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
