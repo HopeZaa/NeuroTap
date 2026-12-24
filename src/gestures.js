@@ -1,8 +1,8 @@
 export const fingers = [
-  { name: 'นิ้วชี้', color: '#c5fa76', tip: 8, threshold: .26 },
-  { name: 'นิ้วกลาง', color: '#fbb478', tip: 12, threshold: .30 },
-  { name: 'นิ้วนาง', color: '#fd9bd6', tip: 16, threshold: .26 },
-  { name: 'นิ้วก้อย', color: '#89dcff', tip: 20, threshold: .26 },
+  { id: 'index', color: '#c5fa76', tip: 8, threshold: .26 },
+  { id: 'middle', color: '#fbb478', tip: 12, threshold: .30 },
+  { id: 'ring', color: '#fd9bd6', tip: 16, threshold: .26 },
+  { id: 'pinky', color: '#89dcff', tip: 20, threshold: .26 },
 ];
 const releaseGap = .075;
 const quickTapMargin = .05;

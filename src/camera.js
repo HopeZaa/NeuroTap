@@ -54,13 +54,13 @@ async function loadTracker() {
 
 export function cameraError(error) {
   if (error.name === 'NotAllowedError' || error.name === 'SecurityError') {
-    return 'อนุญาตให้เว็บไซต์ใช้กล้องจากเมนูข้างแถบที่อยู่ แล้วกดลองอีกครั้ง';
+    return 'cameraDenied';
   }
-  if (error.name === 'NotFoundError') return 'ไม่พบกล้อง ลองเชื่อมต่อกล้องแล้วกดลองอีกครั้ง';
+  if (error.name === 'NotFoundError') return 'cameraNotFound';
   if (error.name === 'NotReadableError' || error.name === 'AbortError') {
-    return 'เปิดกล้องไม่ได้ ลองปิดแอปอื่นที่ใช้กล้องแล้วกดลองอีกครั้ง';
+    return 'cameraUnreadable';
   }
-  return error.userMessage ?? 'โหลดระบบตรวจจับมือไม่ได้ กดลองอีกครั้งเพื่อเปิดกล้องใหม่';
+  return error.messageKey ?? 'cameraModelFailed';
 }
 
 export class Camera {
@@ -76,7 +76,7 @@ export class Camera {
   async start() {
     if (!navigator.mediaDevices?.getUserMedia) {
       throw Object.assign(new Error('Secure camera access unavailable'), {
-        userMessage: 'เปิดผ่าน localhost หรือ HTTPS เพื่อให้เบราว์เซอร์เข้าถึงกล้องได้',
+        messageKey: 'cameraInsecure',
       });
     }
     const stream = await navigator.mediaDevices.getUserMedia({
@@ -93,7 +93,7 @@ export class Camera {
     stream.getVideoTracks()[0].addEventListener('ended', () => {
       if (!this.closed) {
         this.onError(Object.assign(new Error('Camera disconnected'), {
-          userMessage: 'กล้องหยุดทำงาน ลองเชื่อมต่อแล้วเปิดกล้องอีกครั้ง',
+          messageKey: 'cameraDisconnected',
         }));
       }
     });

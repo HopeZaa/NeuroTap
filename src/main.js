@@ -1,6 +1,9 @@
 import '@fontsource-variable/noto-sans-thai';
 import '@fontsource-variable/space-grotesk';
+import '@fontsource-variable/pixelify-sans';
+import '@fontsource/chakra-petch/700.css';
 import './style.css';
+import { currentLanguage, formatScore, label, setLanguage, t, translatePage } from './i18n.js';
 import { Camera, cameraError } from './camera.js';
 import { Player } from './player.js';
 import { Rhythm } from './rhythm.js';
@@ -16,33 +19,37 @@ const countdownMs = 3000;
 app.innerHTML = `
   <header class="site-header"><div class="header-content">
     <button class="brand" data-action="home"><img class="brand-icon" src="${logo}" alt="" width="34" height="34">NeuroTap<span class="brand-period">.</span></button>
-    <nav aria-label="เมนูหลัก">
-      <button class="nav-current" data-action="back">คลังเพลง</button>
-      <button data-action="help">วิธีเล่น</button>
+    <nav data-i18n-label="menu" aria-label="${t('menu')}">
+      <button class="nav-current" data-action="back">${label('tracks')}</button>
+      <button data-action="help">${label('howTo')}</button>
     </nav>
-    <span class="privacy"><i></i> ประมวลผลบนอุปกรณ์</span>
+    <div class="language-switch" role="group" data-i18n-label="language" aria-label="${t('language')}">
+      <button type="button" data-language="th" lang="th" aria-label="ภาษาไทย">TH</button>
+      <button type="button" data-language="en" lang="en" aria-label="English">EN</button>
+    </div>
   </div></header>
   <main id="view"></main>
   <dialog id="help" aria-labelledby="help-heading">
-    <div class="dialog-heading"><h2 id="help-heading">วิธีเล่น NeuroTap</h2><form method="dialog"><button class="icon-button" aria-label="ปิด">×</button></form></div>
+    <div class="dialog-heading"><h2 id="help-heading">${label('helpTitle')}</h2><form method="dialog"><button class="icon-button" data-i18n-label="close" aria-label="${t('close')}">×</button></form></div>
     <ol class="help-steps">
-      <li>เลือกระดับความยากและเพลง จากนั้นอนุญาตให้ใช้กล้อง</li>
-      <li>ยกมือข้างเดียวให้เห็นครบในกล้อง เกมจะนับถอยหลังให้อัตโนมัติ</li>
-      <li>เมื่อโน้ตถึงเส้นด้านล่าง ให้ขยับปลายนิ้วตามช่องมาเกือบชิดนิ้วโป้ง แล้วแยกนิ้วออกก่อนแตะครั้งต่อไป</li>
+      <li>${label('helpPick')}</li>
+      <li>${label('helpHand')}</li>
+      <li>${label('helpTap')}</li>
+      <li>${label('helpPatterns')}</li>
     </ol>
     <ol class="finger-key help-fingers">${fingerKey()}</ol>
-    <button class="button button--accent help-tutorial" data-action="tutorial">เปิด Tutorial</button>
+    <button class="button button--accent help-tutorial" data-action="tutorial">${label('openTutorial')}</button>
   </dialog>
   <dialog id="round-intro" class="round-intro" aria-labelledby="round-intro-title">
     <img class="intro-logo" src="${logo}" alt="" width="52" height="52">
-    <h2 id="round-intro-title">เตรียมมือก่อนเล่น</h2>
+    <h2 id="round-intro-title">${label('readyTitle')}</h2>
     <ol class="intro-steps">
-      <li><span aria-hidden="true">▶</span><div><strong>ยกมือเพื่อเริ่ม</strong><p>เมื่อกล้องเห็นมือชัด เกมจะนับถอยหลัง 3 วินาทีแล้วเริ่มเอง</p></div></li>
-      <li><span aria-hidden="true">Ⅱ</span><div><strong>เอามือออกเพื่อพัก</strong><p>เกมจะหยุดเมื่อมือหลุดจากกล้อง เมื่อยกมือกลับมา เกมจะนับถอยหลังแล้วเล่นต่อจากจุดเดิม</p></div></li>
+      <li><span aria-hidden="true">▶</span><div><strong>${label('raiseHand')}</strong><p>${label('raiseHandDetail')}</p></div></li>
+      <li><span aria-hidden="true">Ⅱ</span><div><strong>${label('lowerHand')}</strong><p>${label('lowerHandDetail')}</p></div></li>
     </ol>
     <div class="intro-actions">
-      <button class="button button--quiet" data-action="cancel-intro">กลับ</button>
-      <button class="button button--accent" data-action="enable-camera" autofocus>เข้าใจแล้ว เปิดกล้อง</button>
+      <button class="button button--quiet" data-action="cancel-intro">${label('back')}</button>
+      <button class="button button--accent" data-action="enable-camera" autofocus>${label('enableCamera')}</button>
     </div>
   </dialog>`;
 
@@ -63,22 +70,40 @@ function showLibrary() {
 }
 
 const hints = {
-  starting: 'กดอนุญาตเมื่อเบราว์เซอร์ขอเปิดกล้อง',
-  missing: 'ยกมือข้างเดียวไว้กลางกรอบ ให้กล้องเห็นตั้งแต่ข้อมือถึงปลายนิ้ว',
-  edge: 'ขยับมือเข้ากลางกรอบ ให้เห็นข้อมือและปลายนิ้วครบ',
-  small: 'ขยับมือเข้าใกล้กล้องอีกนิด ให้ยังเห็นมือทั้งมือ',
-  angle: 'หันฝ่ามือเข้าหากล้องตรง ๆ และแยกนิ้วออกเล็กน้อย',
-  ready: 'เห็นมือชัดแล้ว ขยับปลายนิ้วมาเกือบชิดนิ้วโป้งตามสีของช่อง',
+  starting: 'cameraStartingTip',
+  missing: 'cameraMissingTip',
+  edge: 'cameraEdgeTip',
+  small: 'cameraSmallTip',
+  angle: 'cameraAngleTip',
+  ready: 'cameraReadyTip',
 };
 
-function updateCameraUI(state, status, tip, active = []) {
-  if (state.cameraStatus.textContent !== status) {
-    state.cameraStatus.textContent = status;
-    state.cameraStatus.dataset.ready = String(status === 'เห็นมือแล้ว');
-  }
+function renderCameraCopy(state) {
+  const status = t(state.cameraStatusKey);
+  const tip = t(state.cameraTipKey);
+  if (state.cameraStatus.textContent !== status) state.cameraStatus.textContent = status;
   if (state.cameraTip.textContent !== tip) state.cameraTip.textContent = tip;
+  state.cameraStatus.dataset.ready = String(state.cameraStatusKey === 'handDetected');
+}
+
+function updateCameraUI(state, status, tip, active = []) {
+  state.cameraStatusKey = status;
+  state.cameraTipKey = tip;
+  state.activeFingers = active;
+  renderCameraCopy(state);
   state.fingerLights.forEach((light, i) => light.classList.toggle('is-active', Boolean(active[i])));
   state.lanes.forEach((lane, i) => lane.classList.toggle('is-active', Boolean(active[i])));
+}
+
+function switchLanguage(next) {
+  setLanguage(next);
+  translatePage(app);
+  find('.track-grid')?.setAttribute('aria-label', trackListLabel(filter));
+  if (!round) return;
+  renderCameraCopy(round);
+  renderOverlay(round);
+  if (round.practice && round.phase === 'playing') renderPractice(round);
+  if (round.judgment.textContent) round.judgment.textContent = t(round.judgment.dataset.grade.toUpperCase());
 }
 
 function renderOverlay(state) {
@@ -90,43 +115,43 @@ function renderOverlay(state) {
 
   if (phase === 'counting') {
     if (overlay.dataset.phase !== phase) {
-      overlay.innerHTML = '<div class="countdown" aria-live="polite">3</div><p>เตรียมมือให้อยู่ในกรอบ</p>';
+      overlay.innerHTML = `<div class="countdown" aria-live="polite">3</div><p>${label('countdownTip')}</p>`;
     }
     overlay.dataset.phase = phase;
     return;
   }
 
   const paused = phase === 'paused';
-  const title = paused ? 'พักเกม' : 'เตรียมมือให้พร้อม';
-  let message = paused ? 'ยกมือกลับเข้ากล้องเพื่อนับถอยหลังและเล่นต่อ' : state.cameraTip.textContent;
+  const title = paused ? 'paused' : 'ready';
+  let message = paused ? 'pausedTip' : state.cameraTipKey;
   let action = '';
   let actionText = '';
   if (state.cameraFailure) {
     action = 'retry-camera';
-    actionText = 'ลองเปิดกล้องอีกครั้ง';
+    actionText = 'retryCamera';
     message = state.cameraFailure;
   } else if (state.audioFailure) {
     action = 'retry-audio';
-    actionText = 'ลองโหลดเพลงอีกครั้ง';
-    message = 'โหลดเพลงไม่สำเร็จ';
+    actionText = 'retryAudio';
+    message = 'audioFailed';
   } else if (state.audioReady && state.player && !state.player.isRunning) {
     action = 'retry-audio';
-    actionText = 'เปิดเสียง';
-    message = 'แตะเพื่อเปิดเสียงให้เกมเล่นต่อได้';
+    actionText = 'enableAudio';
+    message = 'enableAudioTip';
   } else if (state.manualPause) {
     action = 'resume';
-    actionText = 'เล่นต่อ';
-    message = 'เมื่อพร้อมแล้ว กดเล่นต่อและยกมือเข้ากล้อง';
+    actionText = 'resume';
+    message = 'manualPauseTip';
   } else if (state.placement === 'ready' && !state.audioReady) {
-    message = 'กำลังโหลดเพลง';
+    message = 'loadingTrack';
   }
-  const key = JSON.stringify([phase, message, action]);
+  const key = JSON.stringify([phase, message, action, currentLanguage()]);
   if (overlay.dataset.phase === phase && state.overlayKey === key) return;
   overlay.dataset.phase = phase;
   state.overlayKey = key;
-  overlay.innerHTML = `<div class="overlay-symbol" aria-hidden="true">⊡</div><h2>${title}</h2>
-    <p></p>${action ? `<button class="button button--accent" data-action="${action}">${actionText}</button>` : ''}`;
-  overlay.querySelector('p').textContent = message;
+  overlay.innerHTML = `<div class="overlay-symbol" aria-hidden="true">⊡</div><h2>${t(title)}</h2>
+    <p></p>${action ? `<button class="button button--accent" data-action="${action}">${t(actionText)}</button>` : ''}`;
+  overlay.querySelector('p').textContent = t(message);
 }
 
 async function loadAudio(state) {
@@ -164,7 +189,7 @@ async function openCamera(state) {
   state.cameraFailure = '';
   state.placement = 'missing';
   state.lastValid = -Infinity;
-  updateCameraUI(state, 'กำลังเปิด', hints.starting);
+  updateCameraUI(state, 'cameraOpening', hints.starting);
   renderOverlay(state);
 
   const onError = error => {
@@ -173,7 +198,7 @@ async function openCamera(state) {
     state.placement = 'missing';
     state.cameraFailure = cameraError(error);
     if (state.phase === 'playing' || state.phase === 'counting') pause(state);
-    updateCameraUI(state, 'กล้องไม่พร้อม', state.cameraFailure);
+    updateCameraUI(state, 'cameraUnavailable', state.cameraFailure);
     renderOverlay(state);
   };
   const session = new Camera(find('#camera-video'), find('#camera-skeleton'), data => handFrame(state, data), onError);
@@ -197,18 +222,24 @@ function openTrack(track) {
   const state = {
     track, level: roundLevel, rhythm, practice, phase: 'intro', abort: new AbortController(),
     placement: 'missing', lastValid: -Infinity, audioReady: practice, manualPause: false,
-    lanes: laneElements, fingerLights: [...view.querySelectorAll('#finger-live span')],
+    cameraStatusKey: 'cameraWaiting', cameraTipKey: 'cameraWaitingTip', activeFingers: [],
+    lanes: laneElements, fingerLights: [...view.querySelectorAll('#finger-live > span')],
     cameraStatus: find('#camera-status'), cameraTip: find('#camera-tip'), overlay: find('#game-overlay'),
     pauseButton: find('#pause-button'), judgment: find('#judgment'), progress: find('#progress-bar'),
     score: find('#score'), combo: find('#combo'), accuracy: find('#accuracy'), time: find('#time'),
-    practiceStep: 0, practicePrompt: find('#practice-prompt'), practiceLabel: find('#practice-step'),
-    noteViews: (rhythm?.notes ?? []).map(note => {
+    practiceStep: 0, practiceHint: 'practiceTip', practicePrompt: find('#practice-prompt'), practiceLabel: find('#practice-step'),
+    noteViews: (rhythm?.notes ?? []).flatMap(note => note.fingers.map((finger, index) => {
       const element = document.createElement('span');
       element.className = 'note';
+      if (note.endTime) element.classList.add('note--hold');
+      if (note.fingers.length > 1) {
+        element.classList.add('note--chord');
+        if (index === 0) element.classList.add('note--linked');
+      }
       element.hidden = true;
-      laneElements[note.finger].append(element);
+      laneElements[finger].append(element);
       return { note, element };
-    }),
+    })),
   };
   round = state;
   renderOverlay(state);
@@ -222,7 +253,7 @@ function handFrame(state, data) {
   const placed = placement === 'ready';
   state.placement = placement;
   if (placed) state.lastValid = now;
-  updateCameraUI(state, placed ? 'เห็นมือแล้ว' : 'จัดตำแหน่งมือ', hints[placement], active);
+  updateCameraUI(state, placed ? 'handDetected' : 'positionHand', hints[placement], active);
   if (state.phase !== 'playing' || !placed || !taps.length) return;
 
   if (state.practice) {
@@ -231,7 +262,7 @@ function handFrame(state, data) {
   }
   const time = state.player.time;
   for (const finger of taps) {
-    const result = state.rhythm.tap(finger, time);
+    const result = state.rhythm.tap(finger, time, active);
     if (result) flashJudgment(state, result, now);
   }
 }
@@ -265,7 +296,7 @@ function pause(state, manual = false) {
 }
 
 function flashJudgment(state, label, now) {
-  state.judgment.textContent = label;
+  state.judgment.textContent = t(label);
   state.judgment.dataset.grade = label.toLowerCase();
   state.judgmentUntil = now + 430;
 }
@@ -274,20 +305,22 @@ function renderPractice(state) {
   const step = state.practiceStep;
   const finger = fingers[step];
   state.lanes.forEach((lane, index) => lane.classList.toggle('practice-target', step === index));
-  state.practiceLabel.textContent = `ขั้นที่ ${step + 1} / ${fingers.length}`;
+  state.practiceLabel.textContent = t('step', { current: step + 1, total: fingers.length });
   state.progress.style.width = `${step / fingers.length * 100}%`;
   state.practicePrompt.hidden = false;
-  state.practicePrompt.firstElementChild.textContent = `แตะ${finger.name}กับนิ้วโป้ง`;
+  state.practicePrompt.firstElementChild.textContent = t('practiceTouch', { finger: t(finger.id).toLowerCase() });
   state.practicePrompt.firstElementChild.style.color = finger.color;
-  state.practicePrompt.lastElementChild.textContent = 'ขยับปลายนิ้วมาเกือบชิดกัน แล้วแยกนิ้วออก';
+  state.practicePrompt.lastElementChild.textContent = t(state.practiceHint);
 }
 
 function practiceTap(state, taps, now) {
   if (!taps.includes(state.practiceStep)) {
-    state.practicePrompt.lastElementChild.textContent = 'ลองแตะนิ้วตามสีที่สว่างอยู่';
+    state.practiceHint = 'wrongFinger';
+    state.practicePrompt.lastElementChild.textContent = t(state.practiceHint);
     return;
   }
   state.practiceStep += 1;
+  state.practiceHint = 'practiceTip';
   if (state.practiceStep === fingers.length) {
     closeRound();
     screen = 'result';
@@ -301,7 +334,7 @@ function practiceTap(state, taps, now) {
 
 function drawNotes(state, time) {
   for (const { note, element } of state.noteViews) {
-    const until = note.time - time;
+    const until = note.started ? 0 : note.time - time;
     const visible = !note.result && until <= state.level.approach && until >= -.21;
     if (!visible || state.phase === 'intro' || state.phase === 'calibrate') {
       element.hidden = true;
@@ -309,6 +342,11 @@ function drawNotes(state, time) {
     }
     element.hidden = false;
     element.style.top = `${86 - until / state.level.approach * 92}%`;
+    if (note.endTime) {
+      const length = Math.max(0, note.endTime - Math.max(time, note.time));
+      element.style.setProperty('--hold-height', `${length / state.level.approach * 92}%`);
+      element.classList.toggle('note--holding', Boolean(note.started));
+    }
   }
 }
 
@@ -325,6 +363,7 @@ function animate(state, now) {
       if (state.placement !== 'ready') {
         pause(state);
       } else {
+        state.rhythm?.resumeHolds();
         state.player?.start();
         state.phase = 'playing';
         if (state.practice) renderPractice(state);
@@ -346,15 +385,15 @@ function animate(state, now) {
   const time = state.player?.time ?? 0;
   if (state.phase === 'playing') {
     if (time >= state.player.buffer.duration) {
-      state.rhythm.advance(Infinity);
+      state.rhythm.advance(Infinity, state.activeFingers);
       finishRound(state);
       return;
-    } else if (state.rhythm.advance(time)) {
-      flashJudgment(state, 'MISS', now);
     }
+    const result = state.rhythm.advance(time, state.activeFingers);
+    if (result) flashJudgment(state, result, now);
   }
   drawNotes(state, time);
-  state.score.textContent = state.rhythm.score.toLocaleString('th-TH');
+  state.score.textContent = formatScore(state.rhythm.score);
   state.combo.textContent = state.rhythm.combo;
   state.accuracy.textContent = time > 0 ? `${state.rhythm.accuracy}%` : '—';
   state.time.textContent = formatDuration(time);
@@ -386,6 +425,10 @@ function closeRound() {
 app.addEventListener('click', event => {
   const button = event.target.closest('button');
   if (!button) return;
+  if (button.dataset.language) {
+    switchLanguage(button.dataset.language);
+    return;
+  }
   if (button.dataset.level) {
     filter = filters.find(item => item.id === button.dataset.level);
     view.querySelectorAll('[data-level]').forEach(item =>
@@ -440,6 +483,7 @@ window.addEventListener('pagehide', event => {
 });
 
 showLibrary();
+translatePage(app);
 
 const splash = find('#splash');
 const animation = !matchMedia('(prefers-reduced-motion: reduce)').matches;

@@ -1,12 +1,12 @@
 import charts from './charts.json';
 
 export const levels = [
-  { id: 'easy', name: 'ง่าย', ms: 195, approach: 2.55, intensity: 1 },
-  { id: 'normal', name: 'ปกติ', ms: 155, approach: 2.2, intensity: 2 },
-  { id: 'hard', name: 'ยาก', ms: 125, approach: 1.85, intensity: 3 },
+  { id: 'easy', ms: 195, approach: 2.55, intensity: 1 },
+  { id: 'normal', ms: 155, approach: 2.2, intensity: 2, chartVersion: 2 },
+  { id: 'hard', ms: 175, approach: 2.35, intensity: 3, chartVersion: 2 },
 ];
 
-export const filters = [{ id: 'all', name: 'ทั้งหมด' }, ...levels];
+export const filters = [{ id: 'all' }, ...levels];
 
 const catalog = {
   easy: [
@@ -51,18 +51,23 @@ export function makeChart(track, level) {
   const lastNote = track.duration - .75;
   for (const [index, time] of track.beats.entries()) {
     if (time < 1.4 || time > lastNote) continue;
-    if (level.id === 'easy' && index % 2) continue;
-    const step = level.id === 'easy' ? Math.floor(index / 2) : index;
-    const finger = pattern[step % pattern.length];
-    notes.push({ time, finger });
+    const hardSlot = index % 8;
+    const normalSlot = index % 16;
+    const slow = level.id !== 'normal';
+    if (slow && index % 2) continue;
+    if (level.id === 'hard' && hardSlot === 6) continue;
+    if (level.id === 'normal' && normalSlot === 9) continue;
 
-    const nextBeat = track.beats[index + 1];
-    const hasOffbeat = level.id === 'hard' && (track.bpm >= 160 || index % 4 >= 2);
-    if (hasOffbeat && nextBeat <= lastNote && nextBeat - time >= .30) {
-      const nextFinger = pattern[(step + 1) % pattern.length];
-      const offbeatFinger = pattern.find(candidate => candidate !== finger && candidate !== nextFinger);
-      notes.push({ time: (time + nextBeat) / 2, finger: offbeatFinger });
-    }
+    const finger = pattern[(slow ? index / 2 : index) % pattern.length];
+    const chord = level.id === 'hard' && hardSlot === 2;
+    const hold = (level.id === 'hard' && hardSlot === 4) || (level.id === 'normal' && normalSlot === 8);
+    const endTime = hold ? track.beats[index + 2] - .14 : null;
+    const pair = Math.floor(finger / 2) * 2;
+    notes.push({
+      time,
+      fingers: chord ? [pair, pair + 1] : [finger],
+      endTime: endTime <= lastNote && endTime > time + .35 ? endTime : null,
+    });
   }
   return notes;
 }

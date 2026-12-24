@@ -1,6 +1,6 @@
 # NeuroTap
 
-NeuroTap is a camera-controlled rhythm game for phones and computers. Play 12 original instrumental tracks, with four songs each on Easy, Normal, and Hard, or use the untimed Tutorial to practice tapping each finger.
+NeuroTap is a camera-controlled rhythm game for phones and computers. Play 12 original instrumental tracks across three difficulty levels, or practice each finger in the untimed Tutorial. Switch between Thai and English with the TH/EN controls.
 
 ## Run locally
 
@@ -26,7 +26,8 @@ For a Git-connected Pages project, use `main` as the production branch, `npm run
 1. Keep the camera steady and face one palm toward it. Position your hand so the camera can see your wrist and all five fingertips.
 2. Hold your hand in view. When the camera detects it, the game counts down from three and starts automatically. The preview draws the detected hand landmarks in real time.
 3. As each note crosses the hit line, bring the corresponding fingertip very close to your thumb tip. Separate the tips before the next tap.
-4. If your hand leaves the frame, NeuroTap pauses. Bring your hand back to start a fresh countdown and resume from the same point.
+4. For a long note, keep your fingertip near your thumb until the bar ends. For linked notes, touch both fingertips to your thumb together at the hit line.
+5. If your hand leaves the frame, NeuroTap pauses. Bring your hand back to start a fresh countdown and resume from the same point.
 
 Camera frames are processed inside the browser. The app requests video access only, closes the camera when you leave a round, and stores high scores locally by track and difficulty.
 
@@ -36,7 +37,7 @@ Third-party license texts for MediaPipe and the bundled fonts are in `public/lic
 
 - MediaPipe Hand Landmarker provides 21 landmarks. NeuroTap compares the thumb tip against the four fingertips using distances in the camera image scaled to palm size. [MediaPipe Hand Landmarker documentation](https://developers.google.com/edge/mediapipe/solutions/vision/hand_landmarker?tab=Web)
 - `public/tracks/` contains original Sound-generated instrumentals. The rhythm charts use beat timings measured from those recordings.
-- `public/art/` contains images generated with ImageGen. The lime ripple logo appears on the loading screen. Each track uses its cover as a dim background behind the note lanes. Hard tracks reach 174 BPM and include notes between beats.
+- `public/art/` contains images generated with ImageGen. The lime ripple logo appears on the loading screen. Each track uses its cover as a dim background behind the note lanes. Hard tracks reach 174 BPM, but spread out the cues and use linked two-finger notes and holds. Normal includes shorter practice holds, and Easy uses single taps.
 
 <details>
 <summary>Artwork prompts</summary>
@@ -49,3 +50,7 @@ Third-party license texts for MediaPipe and the bundled fonts are in `public/lic
 - `track-atlas.jpg` — Use case: stylized-concept. Create a wide 3:2 image atlas with an EXACT uniform 3 columns by 3 rows grid of nine standalone edge-to-edge indie arcade instrumental song covers. The tile cuts are exactly at one third and two thirds of both image axes. No spacing, margins, dividing lines, shared elements over boundaries, text, letters, numbers or watermarks. Each tile has its own distinctly recognizable central silhouette, in coherent detailed pixel-dithered neon arcade style, as artwork for a hand rhythm game. Row 1 from left to right: blue cyan sine wave over a deep aurora; pink luminous pixel flower on lilac; a pale crescent moon over a dreamy purple night ocean. Row 2 left to right: orange electric speed trails running down a midnight track; electric blue holographic cassette rotating in space; a violet vector arrow charging into a starfield. Row 3 left to right: hot scarlet concentric laser rings racing through black; vivid teal high-speed highway vanishing point with synthwave skyline; gold and crimson overheating processor core with sparks. Every tile has strong contrasts and fills its cell beautifully, legible as a small game card.
 
 </details>
+
+## License
+
+Copyright © 2026 HopeZaa. The NeuroTap source code is licensed under the GNU General Public License, version 3 only (GPL-3.0-only). See [LICENSE](LICENSE). Bundled third-party components retain their respective license terms in [public/licenses/](public/licenses/).

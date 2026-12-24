@@ -1,3 +1,6 @@
+const holdReleaseGrace = .15;
+const holdEndGrace = .10;
+
 export class Rhythm {
   constructor(notes, level) {
     this.notes = notes.map(note => ({ ...note, result: null }));
@@ -15,34 +18,69 @@ export class Rhythm {
     return judged ? Math.round((this.perfect + this.good * 0.65) / judged * 100) : 0;
   }
 
-  advance(time) {
-    let missed = false;
-    for (const note of this.notes) {
-      if (note.time >= time - this.window) break;
-      if (note.result) continue;
-      note.result = 'MISS';
+  judge(note, result) {
+    note.result = result;
+    if (result === 'MISS') {
       this.miss += 1;
       this.combo = 0;
-      missed = true;
+    } else {
+      const perfect = result === 'PERFECT';
+      this.perfect += Number(perfect);
+      this.good += Number(!perfect);
+      this.combo += 1;
+      this.longest = Math.max(this.longest, this.combo);
+      this.score += perfect ? 100 : 65;
     }
-    return missed;
+    return result;
   }
 
-  tap(finger, time) {
-    const closest = this.notes.reduce((candidate, note) => {
-      if (note.finger !== finger || note.result) return candidate;
-      const error = Math.abs(note.time - time);
-      return error < candidate.error ? { note, error } : candidate;
-    }, { note: null, error: this.window });
-    if (!closest.note) return null;
+  advance(time, active) {
+    let result = null;
+    for (const note of this.notes) {
+      if (note.time > time) break;
+      if (note.result) continue;
 
-    const perfect = closest.error <= this.window * 0.46;
-    closest.note.result = perfect ? 'PERFECT' : 'GOOD';
-    this.perfect += Number(perfect);
-    this.good += Number(!perfect);
-    this.combo += 1;
-    this.longest = Math.max(this.longest, this.combo);
-    this.score += perfect ? 100 : 65;
-    return closest.note.result;
+      if (note.started) {
+        if (active[note.fingers[0]]) note.releasedAt = null;
+        else note.releasedAt ??= time;
+        const releasedEarly = note.releasedAt !== null && note.releasedAt < note.endTime - holdEndGrace;
+        if (releasedEarly && (time - note.releasedAt >= holdReleaseGrace || time >= note.endTime)) {
+          result = this.judge(note, 'MISS');
+        } else if (time >= note.endTime) {
+          result = this.judge(note, note.started);
+        }
+      } else if (note.time < time - this.window) {
+        result = this.judge(note, 'MISS');
+      }
+    }
+    return result;
+  }
+
+  resumeHolds() {
+    for (const note of this.notes) {
+      if (note.started && !note.result) note.releasedAt = null;
+    }
+  }
+
+  tap(finger, time, active) {
+    let closest = null;
+    let error = this.window;
+    for (const note of this.notes) {
+      if (note.time > time + this.window) break;
+      if (note.result || note.started || !note.fingers.includes(finger)) continue;
+      if (!note.fingers.every(index => active[index])) continue;
+      const distance = Math.abs(note.time - time);
+      if (distance >= error) continue;
+      closest = note;
+      error = distance;
+    }
+    if (!closest) return null;
+
+    const result = error <= this.window * .46 ? 'PERFECT' : 'GOOD';
+    if (closest.endTime) {
+      closest.started = result;
+      return 'HOLD';
+    }
+    return this.judge(closest, result);
   }
 }

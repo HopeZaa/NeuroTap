@@ -10,7 +10,7 @@
       body { margin: 0; background: #111119; }
       #splash { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: radial-gradient(ellipse at center, #242039, #111119 62%); color: #f5f3fa; transition: opacity 180ms ease; }
       #splash.splash-leaving { opacity: 0; }
-      .splash-content { display: grid; justify-items: center; gap: 12px; font: 750 32px 'Space Grotesk Variable', system-ui, sans-serif; letter-spacing: -.045em; }
+      .splash-content { display: grid; justify-items: center; gap: 12px; font: 750 32px 'Pixelify Sans Variable', 'Space Grotesk Variable', system-ui, sans-serif; letter-spacing: -.045em; }
       .splash-content img { width: 104px; height: 104px; object-fit: contain; filter: drop-shadow(0 0 24px #c5fa7655); animation: splash-in 340ms ease-out both; }
       .splash-content b { color: #c5fa76; }
       .splash-line { width: 84px; height: 2px; margin-top: 7px; border-radius: 2px; background: #3a3747; overflow: hidden; }
@@ -19,7 +19,7 @@
       @keyframes splash-line { from { transform: translateX(-65%); } to { transform: translateX(162%); } }
       @media (prefers-reduced-motion: reduce) { #splash, .splash-content img, .splash-line::before { transition: none; animation: none; } }
     </style>
-    <title>NeuroTap — เกมจังหวะปลายนิ้ว</title>
+    <title>NeuroTap</title>
   </head>
   <body>
     <div id="splash" role="status" aria-label="กำลังโหลด NeuroTap">
