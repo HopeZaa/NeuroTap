@@ -12,12 +12,12 @@ import { libraryView, trackCards, trackListLabel, gameView, resultView, fingerKe
 
 const find = selector => document.querySelector(selector);
 const app = find('#app');
-const logo = `${import.meta.env.BASE_URL}art/logo.png`;
+const art = `${import.meta.env.BASE_URL}art/`;
 const handLostMs = 135;
 const countdownMs = 3000;
 app.innerHTML = `
   <header class="site-header"><div class="header-content">
-    <button class="brand" data-action="home"><img class="brand-icon" src="${logo}" alt="" width="34" height="34">Neuro<span class="brand-accent">Tap.</span></button>
+    <button class="brand" data-action="home"><img class="brand-icon" src="${art}logo.png" alt="" width="34" height="34">Neuro<span class="brand-accent">Tap.</span></button>
     <nav data-i18n-label="menu" aria-label="${t('menu')}">
       <button class="nav-current" data-action="back">${label('tracks')}</button>
       <button data-action="help">${label('howTo')}</button>
@@ -40,11 +40,17 @@ app.innerHTML = `
     <button class="button button--accent help-tutorial" data-action="tutorial">${label('openTutorial')}</button>
   </dialog>
   <dialog id="round-intro" class="round-intro" aria-labelledby="round-intro-title">
-    <img class="intro-logo" src="${logo}" alt="" width="52" height="52">
+    <img class="intro-logo" src="${art}logo.png" alt="" width="52" height="52">
     <h2 id="round-intro-title">${label('readyTitle')}</h2>
     <ol class="intro-steps">
-      <li><span aria-hidden="true">▶</span><div><strong>${label('raiseHand')}</strong><p>${label('raiseHandDetail')}</p></div></li>
-      <li><span aria-hidden="true">Ⅱ</span><div><strong>${label('lowerHand')}</strong><p>${label('lowerHandDetail')}</p></div></li>
+      <li>
+        <img class="intro-illustration" src="${art}hand-start.png" alt="" width="112" height="96" decoding="async" fetchpriority="low">
+        <div><strong>${label('raiseHand')}</strong><p>${label('raiseHandDetail')}</p></div>
+      </li>
+      <li>
+        <img class="intro-illustration" src="${art}hand-pause.png" alt="" width="112" height="96" decoding="async" fetchpriority="low">
+        <div><strong>${label('lowerHand')}</strong><p>${label('lowerHandDetail')}</p></div>
+      </li>
     </ol>
     <div class="intro-actions">
       <button class="button button--quiet" data-action="cancel-intro">${label('back')}</button>

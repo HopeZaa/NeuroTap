@@ -316,12 +316,31 @@ nav .nav-current::after { content: ''; position: absolute; inset: auto 0 0; heig
 
 dialog { padding: 20px; width: min(490px, calc(100% - 30px)); border: 1px solid var(--border); border-radius: 17px; background: var(--panel); color: inherit; }
 dialog::backdrop { background: #0a0a12d9; }
-.round-intro { padding: clamp(18px, 4vw, 31px); border-color: #49425a; background: radial-gradient(ellipse at top, #28223c, var(--panel) 75%); }
+.round-intro { width: min(570px, calc(100% - 26px)); padding: clamp(18px, 4vw, 31px); border-color: #49425a; background: radial-gradient(ellipse at top, #28223c, var(--panel) 75%); }
 .round-intro h2 { margin-top: 7px; font-size: clamp(23px, 3vw, 32px); }
 .intro-logo { display: block; object-fit: contain; filter: drop-shadow(0 0 11px #c5fa7633); }
 .intro-steps { list-style: none; padding: 0; margin-block: 15px 20px; display: grid; gap: 11px; }
-.intro-steps li { display: grid; grid-template-columns: 31px 1fr; gap: 10px; align-items: start; }
-.intro-steps li > span { display: grid; place-items: center; height: 31px; border-radius: 8px; background: #333745; color: var(--accent); font-size: 13px; }
+.intro-steps li {
+  display: grid;
+  grid-template-columns: clamp(76px, 21vw, 112px) minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  padding: 9px;
+  border: 1px solid #b5a7e12b;
+  border-radius: 12px;
+  background: #17162273;
+}
+.intro-illustration {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 7 / 6;
+  object-fit: contain;
+  padding: 4px;
+  border-radius: 8px;
+  background: radial-gradient(ellipse, #8670ba38, #302943);
+}
+.intro-steps li:last-child .intro-illustration { object-fit: cover; }
 .intro-steps p { margin-top: 2px; color: var(--muted); font-size: 14px; line-height: 1.6; }
 .intro-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
 .reset-scores-dialog h2 { font-size: 23px; }

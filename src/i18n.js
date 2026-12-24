@@ -15,7 +15,7 @@ const messages = {
   readyTitle: ['เตรียมมือก่อนเล่น', 'Get your hand ready'],
   ready: ['เตรียมมือให้พร้อม', 'Get ready'],
   raiseHand: ['ยกมือเพื่อเริ่ม', 'Raise your hand to start'],
-  raiseHandDetail: ['เมื่อกล้องเห็นมือชัด เกมจะนับถอยหลัง 3 วินาทีแล้วเริ่มเอง', 'The game starts with a 3-second countdown once your hand is in view.'],
+  raiseHandDetail: ['หันฝ่ามือเข้ากล้อง ให้เห็นข้อมือและปลายนิ้วครบ เกมจะนับถอยหลัง 3 วินาทีแล้วเริ่มเอง', 'Show your palm, wrist, and fingertips in the frame. The game starts after a 3-second countdown.'],
   lowerHand: ['เอามือออกเพื่อพัก', 'Move your hand away to pause'],
   lowerHandDetail: ['เกมจะหยุดเมื่อมือหลุดจากกล้อง ยกมือกลับมาเพื่อนับถอยหลังแล้วเล่นต่อจากจุดเดิม', 'The game pauses when your hand leaves the frame. Bring it back to count down and resume.'],
   back: ['กลับ', 'Back'],
