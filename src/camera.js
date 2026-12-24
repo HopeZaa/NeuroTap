@@ -136,19 +136,19 @@ export class Camera {
     this.context.clearRect(0, 0, width, height);
     if (!landmarks) {
       this.pinches.reset();
-      this.onFrame({ placement: 'missing', taps: [], active: [], now });
+      this.onFrame({ placement: 'missing', taps: [], active: [], contacts: [], now });
       return;
     }
 
     const { placement, points, distances } = analyzeHand(landmarks, width, height);
     if (placement !== 'ready') this.pinches.reset();
-    const { active, taps } = placement === 'ready'
+    const { active, taps, contacts } = placement === 'ready'
       ? this.pinches.update(distances)
-      : { active: [], taps: [] };
+      : { active: [], taps: [], contacts: [] };
     this.context.globalAlpha = placement === 'ready' ? 1 : .55;
     drawHand(this.context, points, active, width / 210);
     this.context.globalAlpha = 1;
-    this.onFrame({ placement, taps, active, now });
+    this.onFrame({ placement, taps, active, contacts, now });
   }
 
   stop() {

@@ -4,6 +4,16 @@ export const fingers = [
   { id: 'ring', color: '#fd9bd6', tip: 16, threshold: .26 },
   { id: 'pinky', color: '#89dcff', tip: 20, threshold: .26 },
 ];
+export const tapConfirmationSeconds = .045;
+
+export function hasExtraFingers(expected, contacts) {
+  return contacts.some((touching, index) => touching && !expected.includes(index));
+}
+
+export function matchesFingers(expected, contacts) {
+  return expected.every(index => contacts[index]) && !hasExtraFingers(expected, contacts);
+}
+
 const releaseGap = .075;
 const quickTapMargin = .05;
 
@@ -49,7 +59,9 @@ export function createPinchTracker() {
       }
       finger.near = near;
     });
-    return { taps, active: state.map(finger => finger.held) };
+    const active = state.map(finger => finger.held);
+    const contacts = distances.map((distance, i) => active[i] || distance <= fingers[i].threshold);
+    return { taps, active, contacts };
   }
 
   return { reset, update };

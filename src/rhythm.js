@@ -1,3 +1,5 @@
+import { hasExtraFingers, matchesFingers, tapConfirmationSeconds } from './gestures.js';
+
 const holdReleaseGrace = .15;
 const holdEndGrace = .10;
 
@@ -5,6 +7,7 @@ export class Rhythm {
   constructor(notes, level) {
     this.notes = notes.map(note => ({ ...note, result: null }));
     this.window = level.ms / 1000;
+    this.pendingTap = null;
     this.score = 0;
     this.combo = 0;
     this.longest = 0;
@@ -34,14 +37,14 @@ export class Rhythm {
     return result;
   }
 
-  advance(time, active) {
+  advance(time, active, contacts = active) {
     let result = null;
     for (const note of this.notes) {
       if (note.time > time) break;
-      if (note.result) continue;
+      if (note.result || note === this.pendingTap?.note) continue;
 
       if (note.started) {
-        if (active[note.fingers[0]]) note.releasedAt = null;
+        if (matchesFingers(note.fingers, active) && !hasExtraFingers(note.fingers, contacts)) note.releasedAt = null;
         else note.releasedAt ??= time;
         const releasedEarly = note.releasedAt !== null && note.releasedAt < note.endTime - holdEndGrace;
         if (releasedEarly && (time - note.releasedAt >= holdReleaseGrace || time >= note.endTime)) {
@@ -62,25 +65,52 @@ export class Rhythm {
     }
   }
 
-  tap(finger, time, active) {
+  cancelPendingTap() {
+    this.pendingTap = null;
+  }
+
+  settleTap(time, contacts) {
+    const pending = this.pendingTap;
+    if (!pending) return null;
+    const { note, confirmAt, grade } = pending;
+    if (hasExtraFingers(note.fingers, contacts)) {
+      this.cancelPendingTap();
+      return null;
+    }
+    if (time < confirmAt) return null;
+    this.cancelPendingTap();
+
+    if (note.endTime) {
+      note.started = grade;
+      return 'HOLD';
+    }
+    return this.judge(note, grade);
+  }
+
+  handleFrame(taps, time, active, contacts = active) {
+    const result = this.settleTap(time, contacts);
+    if (!taps.length || this.pendingTap) return result;
+
     let closest = null;
     let error = this.window;
     for (const note of this.notes) {
       if (note.time > time + this.window) break;
-      if (note.result || note.started || !note.fingers.includes(finger)) continue;
-      if (!note.fingers.every(index => active[index])) continue;
+      if (note.result || note.started || !note.fingers.some(finger => taps.includes(finger))) continue;
+      if (!matchesFingers(note.fingers, contacts) || !note.fingers.every(finger => active[finger])) continue;
       const distance = Math.abs(note.time - time);
       if (distance >= error) continue;
       closest = note;
       error = distance;
     }
-    if (!closest) return null;
 
-    const result = error <= this.window * .46 ? 'PERFECT' : 'GOOD';
-    if (closest.endTime) {
-      closest.started = result;
-      return 'HOLD';
+    if (closest) {
+      // Fingertips that close together can be detected on neighboring camera frames.
+      this.pendingTap = {
+        note: closest,
+        confirmAt: time + tapConfirmationSeconds,
+        grade: error <= this.window * .46 ? 'PERFECT' : 'GOOD',
+      };
     }
-    return this.judge(closest, result);
+    return result;
   }
 }

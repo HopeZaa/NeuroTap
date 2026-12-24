@@ -5,7 +5,7 @@ import { currentLanguage, formatScore, label, setLanguage, t, translatePage } fr
 import { Camera, cameraError } from './camera.js';
 import { Player } from './player.js';
 import { Rhythm } from './rhythm.js';
-import { fingers } from './gestures.js';
+import { fingers, hasExtraFingers, matchesFingers, tapConfirmationSeconds } from './gestures.js';
 import { tracks, filters, levels, makeChart, formatDuration } from './tracks.js';
 import { libraryView, trackCards, trackListLabel, gameView, resultView, bestScore, saveBest, fingerKey, tutorialResultView } from './views.js';
 
@@ -84,10 +84,11 @@ function renderCameraCopy(state) {
   state.cameraStatus.dataset.ready = String(state.cameraStatusKey === 'handDetected');
 }
 
-function updateCameraUI(state, status, tip, active = []) {
+function updateCameraUI(state, status, tip, active = [], contacts = active) {
   state.cameraStatusKey = status;
   state.cameraTipKey = tip;
   state.activeFingers = active;
+  state.fingerContacts = contacts;
   renderCameraCopy(state);
   state.fingerLights.forEach((light, i) => light.classList.toggle('is-active', Boolean(active[i])));
   state.lanes.forEach((lane, i) => lane.classList.toggle('is-active', Boolean(active[i])));
@@ -220,12 +221,12 @@ function openTrack(track) {
   const state = {
     track, level: roundLevel, rhythm, practice, phase: 'intro', abort: new AbortController(),
     placement: 'missing', lastValid: -Infinity, audioReady: practice, manualPause: false,
-    cameraStatusKey: 'cameraWaiting', cameraTipKey: 'cameraWaitingTip', activeFingers: [],
+    cameraStatusKey: 'cameraWaiting', cameraTipKey: 'cameraWaitingTip', activeFingers: [], fingerContacts: [],
     lanes: laneElements, fingerLights: [...view.querySelectorAll('#finger-live > span')],
     cameraStatus: find('#camera-status'), cameraTip: find('#camera-tip'), overlay: find('#game-overlay'),
     pauseButton: find('#pause-button'), judgment: find('#judgment'), progress: find('#progress-bar'),
     score: find('#score'), combo: find('#combo'), accuracy: find('#accuracy'), time: find('#time'),
-    practiceStep: 0, practiceHint: 'practiceTip', practicePrompt: find('#practice-prompt'), practiceLabel: find('#practice-step'),
+    practiceStep: 0, practiceConfirmAt: null, practiceHint: 'practiceTip', practicePrompt: find('#practice-prompt'), practiceLabel: find('#practice-step'),
     noteViews: (rhythm?.notes ?? []).flatMap(note => note.fingers.map((finger, index) => {
       const element = document.createElement('span');
       element.className = 'note';
@@ -247,22 +248,25 @@ function openTrack(track) {
 
 function handFrame(state, data) {
   if (state !== round) return;
-  const { placement, taps, active, now } = data;
+  const { placement, taps, active, contacts = active, now } = data;
   const placed = placement === 'ready';
   state.placement = placement;
   if (placed) state.lastValid = now;
-  updateCameraUI(state, placed ? 'handDetected' : 'positionHand', hints[placement], active);
-  if (state.phase !== 'playing' || !placed || !taps.length) return;
-
-  if (state.practice) {
-    practiceTap(state, taps, now);
+  updateCameraUI(state, placed ? 'handDetected' : 'positionHand', hints[placement], active, contacts);
+  if (state.phase !== 'playing') return;
+  if (!placed) {
+    state.rhythm?.cancelPendingTap();
+    state.practiceConfirmAt = null;
     return;
   }
-  const time = state.player.time;
-  for (const finger of taps) {
-    const result = state.rhythm.tap(finger, time, active);
-    if (result) flashJudgment(state, result, now);
+
+  if (state.practice) {
+    practiceTap(state, taps, contacts, now);
+    return;
   }
+
+  const result = state.rhythm.handleFrame(taps, state.player.time, active, contacts);
+  if (result) flashJudgment(state, result, now);
 }
 
 function canCountDown(state, now) {
@@ -285,6 +289,8 @@ function countdown(state, now) {
 
 function pause(state, manual = false) {
   state.player?.stop();
+  state.rhythm?.cancelPendingTap();
+  state.practiceConfirmAt = null;
   state.phase = 'paused';
   state.manualPause = manual;
   state.pauseButton.disabled = true;
@@ -311,12 +317,28 @@ function renderPractice(state) {
   state.practicePrompt.lastElementChild.textContent = t(state.practiceHint);
 }
 
-function practiceTap(state, taps, now) {
-  if (!taps.includes(state.practiceStep)) {
+function practiceTap(state, taps, contacts, now) {
+  const expected = [state.practiceStep];
+  if (state.practiceConfirmAt === null) {
+    if (!taps.length) return;
+    if (taps.includes(state.practiceStep) && matchesFingers(expected, contacts)) {
+      state.practiceConfirmAt = now + tapConfirmationSeconds * 1000;
+    } else {
+      state.practiceHint = 'wrongFinger';
+      state.practicePrompt.lastElementChild.textContent = t(state.practiceHint);
+    }
+    return;
+  }
+
+  if (hasExtraFingers(expected, contacts)) {
+    state.practiceConfirmAt = null;
     state.practiceHint = 'wrongFinger';
     state.practicePrompt.lastElementChild.textContent = t(state.practiceHint);
     return;
   }
+  if (now < state.practiceConfirmAt) return;
+
+  state.practiceConfirmAt = null;
   state.practiceStep += 1;
   state.practiceHint = 'practiceTip';
   if (state.practiceStep === fingers.length) {
@@ -383,11 +405,12 @@ function animate(state, now) {
   const time = state.player?.time ?? 0;
   if (state.phase === 'playing') {
     if (time >= state.player.buffer.duration) {
-      state.rhythm.advance(Infinity, state.activeFingers);
+      state.rhythm.cancelPendingTap();
+      state.rhythm.advance(Infinity, state.activeFingers, state.fingerContacts);
       finishRound(state);
       return;
     }
-    const result = state.rhythm.advance(time, state.activeFingers);
+    const result = state.rhythm.advance(time, state.activeFingers, state.fingerContacts);
     if (result) flashJudgment(state, result, now);
   }
   drawNotes(state, time);

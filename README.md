@@ -15,7 +15,7 @@ Open [localhost:5173](http://localhost:5173/). Choose a track or open the Tutori
 
 For phone testing, serve the site over HTTPS with a certificate the phone trusts. Browsers require a secure context for camera access. [MDN camera access documentation](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia)
 
-Run `npm run build` to produce the static site in `dist/`. Run `npm run preview` to check the production build locally.
+Run `npm test` to check gesture scoring. Run `npm run build` to produce the static site in `dist/`. Run `npm run preview` to check the production build locally.
 
 ### Cloudflare Pages
 
@@ -25,7 +25,7 @@ For a Git-connected Pages project, use `main` as the production branch, `npm run
 
 1. Keep the camera steady and face one palm toward it. Position your hand so the camera can see your wrist and all five fingertips.
 2. Hold your hand in view. When the camera detects it, the game counts down from three and starts automatically. The preview draws the detected hand landmarks in real time.
-3. As each note crosses the hit line, bring the corresponding fingertip very close to your thumb tip. Separate the tips before the next tap.
+3. As each note crosses the hit line, bring the corresponding fingertip very close to your thumb tip. Keep the other fingers away from your thumb. Separate the tips before the next tap.
 4. For a long note, keep your fingertip near your thumb until the bar ends. For linked notes, touch both fingertips to your thumb together at the hit line.
 5. If your hand leaves the frame, NeuroTap pauses. Bring your hand back to start a fresh countdown and resume from the same point.
 
