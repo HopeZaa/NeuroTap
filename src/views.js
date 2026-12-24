@@ -1,5 +1,6 @@
 import { t, label, formatScore } from './i18n.js';
 import { fingers } from './gestures.js';
+import { bestScore } from './scores.js';
 import { tracks, filters, formatDuration } from './tracks.js';
 
 export const fingerKey = () => fingers.map(({ id, color }, i) =>
@@ -9,25 +10,6 @@ const artUrl = name => `${import.meta.env.BASE_URL}art/${name}.jpg`;
 const artwork = (track, className = 'cover') => track.art
   ? `<div class="${className}"><img src="${artUrl(track.art)}" alt="" decoding="async"></div>`
   : `<div class="${className} art-atlas" aria-hidden="true" style="--cover-x:${track.cover % 3 * 50}%; --cover-y:${Math.floor(track.cover / 3) * 50}%"></div>`;
-
-export const bestKey = (track, level) =>
-  `neurotap:best:${track.id}:${level.id}${level.chartVersion ? `:v${level.chartVersion}` : ''}`;
-
-export function bestScore(track, level) {
-  try {
-    return Number(localStorage.getItem(bestKey(track, level))) || 0;
-  } catch {
-    return 0;
-  }
-}
-
-export function saveBest(track, level, score) {
-  try {
-    localStorage.setItem(bestKey(track, level), String(score));
-  } catch {
-    // The current round still works when storage is disabled.
-  }
-}
 
 export function trackListLabel(filter) {
   return filter.id === 'all' ? t('allTracks') : t('filteredTracks', { level: t(filter.id) });
@@ -54,12 +36,18 @@ export function libraryView(filter) {
           <h2 id="library-heading">${label('tracks')}</h2>
           <p>${label('librarySummary')}</p>
         </div>
-        <div class="segments" role="group" data-i18n-label="difficulty" aria-label="${t('difficulty')}">
-          ${filters.map(item => `<button data-level="${item.id}" aria-pressed="${item === filter}">
-            ${item.intensity ? `<span class="bars" aria-hidden="true" data-intensity="${item.intensity}"><i></i><i></i><i></i></span>` : ''}
-            ${label(item.id)}</button>`).join('')}
+        <div class="library-controls">
+          <div class="segments" role="group" data-i18n-label="difficulty" aria-label="${t('difficulty')}">
+            ${filters.map(item => `<button data-level="${item.id}" aria-pressed="${item === filter}">
+              ${item.intensity ? `<span class="bars" aria-hidden="true" data-intensity="${item.intensity}"><i></i><i></i><i></i></span>` : ''}
+              ${label(item.id)}</button>`).join('')}
+          </div>
+          <button class="button button--quiet reset-scores-trigger" data-action="open-score-reset" aria-haspopup="dialog">
+            ${label('resetScores')}
+          </button>
         </div>
       </div>
+      <p id="reset-scores-status" class="reset-scores-status" role="status"></p>
       <div class="track-grid" aria-label="${trackListLabel(filter)}">${trackCards(filter)}</div>
     </section>
     <div class="library-foot">

@@ -5,9 +5,10 @@ import { currentLanguage, formatScore, label, setLanguage, t, translatePage } fr
 import { Camera, cameraError } from './camera.js';
 import { Player } from './player.js';
 import { Rhythm } from './rhythm.js';
+import { bestScore, clearBestScores, saveBest } from './scores.js';
 import { fingers, hasExtraFingers, matchesFingers, tapConfirmationSeconds } from './gestures.js';
 import { tracks, filters, levels, makeChart, formatDuration } from './tracks.js';
-import { libraryView, trackCards, trackListLabel, gameView, resultView, bestScore, saveBest, fingerKey, tutorialResultView } from './views.js';
+import { libraryView, trackCards, trackListLabel, gameView, resultView, fingerKey, tutorialResultView } from './views.js';
 
 const find = selector => document.querySelector(selector);
 const app = find('#app');
@@ -49,10 +50,21 @@ app.innerHTML = `
       <button class="button button--quiet" data-action="cancel-intro">${label('back')}</button>
       <button class="button button--accent" data-action="enable-camera" autofocus>${label('enableCamera')}</button>
     </div>
+  </dialog>
+  <dialog id="reset-scores-dialog" class="reset-scores-dialog" aria-labelledby="reset-scores-heading" aria-describedby="reset-scores-description">
+    <h2 id="reset-scores-heading">${label('resetScoresTitle')}</h2>
+    <p id="reset-scores-description">${label('resetScoresDescription')}</p>
+    <p id="reset-scores-error" class="reset-scores-error" role="alert" hidden>${label('resetScoresError')}</p>
+    <form method="dialog" class="intro-actions">
+      <button class="button button--quiet" autofocus>${label('cancel')}</button>
+      <button class="button button--danger" type="button" data-action="confirm-score-reset">${label('resetScoresConfirm')}</button>
+    </form>
   </dialog>`;
 
 const view = find('#view');
 const intro = find('#round-intro');
+const resetScoresDialog = find('#reset-scores-dialog');
+const resetScoresError = find('#reset-scores-error');
 intro.addEventListener('close', () => {
   if (round?.phase === 'intro' && !intro.open) showLibrary();
 });
@@ -478,6 +490,26 @@ app.addEventListener('click', event => {
       find('#help').close();
       openTrack(null);
       break;
+    case 'open-score-reset': {
+      resetScoresError.hidden = true;
+      resetScoresDialog.showModal();
+      break;
+    }
+    case 'confirm-score-reset': {
+      if (!resetScoresDialog.open) break;
+      try {
+        clearBestScores();
+      } catch {
+        resetScoresError.hidden = false;
+        break;
+      }
+      resetScoresDialog.close();
+      find('.track-grid').innerHTML = trackCards(filter);
+      const status = find('#reset-scores-status');
+      status.dataset.i18n = 'scoresCleared';
+      status.textContent = t('scoresCleared');
+      break;
+    }
     case 'enable-camera': if (round) enableCamera(round); break;
     case 'cancel-intro': showLibrary(); break;
     case 'resume': if (round) round.manualPause = false; break;

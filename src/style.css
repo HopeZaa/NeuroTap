@@ -57,6 +57,9 @@ nav .nav-current::after { content: ''; position: absolute; inset: auto 0 0; heig
 .section-heading { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin-bottom: 18px; }
 .section-heading h2 { font-size: 29px; letter-spacing: -.03em; }
 .section-heading p { margin-top: 3px; color: var(--muted); font-size: 14px; }
+.library-controls { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.reset-scores-trigger { font-size: 13px; }
+.reset-scores-status:not(:empty) { margin-bottom: 12px; color: var(--accent); font-size: 13px; }
 .segments { display: flex; padding: 4px; border: 1px solid var(--border); background: #1c1c27; border-radius: 12px; gap: 2px; }
 .segments button { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 7px 15px; min-height: 34px; background: transparent; border: 0; border-radius: 8px; color: var(--muted); font-size: 13px; white-space: nowrap; }
 .segments button:hover { color: #fff; }
@@ -184,6 +187,11 @@ dialog::backdrop { background: #0a0a12d9; }
 .intro-steps li > span { display: grid; place-items: center; height: 31px; border-radius: 8px; background: #333745; color: var(--accent); font-size: 13px; }
 .intro-steps p { margin-top: 2px; color: var(--muted); font-size: 14px; line-height: 1.6; }
 .intro-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.reset-scores-dialog h2 { font-size: 23px; }
+.reset-scores-dialog p { margin: 8px 0 16px; color: var(--muted); font-size: 14px; line-height: 1.7; }
+.reset-scores-dialog .reset-scores-error { color: #ffb6b7; }
+.button--danger { background: #ffb6b7; color: #28171b; }
+.button--danger:hover { background: #ffd0d0; }
 .dialog-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .dialog-heading h2 { font-size: 23px; }
 .icon-button { width: 34px; height: 34px; padding: 0; border: 0; border-radius: 8px; background: #30303f; font-size: 22px; }
@@ -221,6 +229,7 @@ dialog::backdrop { background: #0a0a12d9; }
   .hero-art { position: absolute; inset: 0 0 0 24%; opacity: .59; mask-image: linear-gradient(90deg, transparent, #000 76%); }
   .hero-art img { object-position: 51% 44%; }
   .library { margin-top: 22px; }
+  .library-controls { justify-content: flex-start; }
   .section-heading { flex-wrap: wrap; align-items: start; gap: 10px; margin-bottom: 11px; }
   .section-heading h2 { font-size: 25px; }
   .track-grid { grid-template-columns: 1fr; gap: 10px; }
