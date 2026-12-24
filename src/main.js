@@ -1,7 +1,5 @@
 import '@fontsource-variable/noto-sans-thai';
 import '@fontsource-variable/space-grotesk';
-import '@fontsource-variable/pixelify-sans';
-import '@fontsource/chakra-petch/700.css';
 import './style.css';
 import { currentLanguage, formatScore, label, setLanguage, t, translatePage } from './i18n.js';
 import { Camera, cameraError } from './camera.js';
