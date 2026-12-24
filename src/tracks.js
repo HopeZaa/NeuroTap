@@ -3,7 +3,7 @@ import charts from './charts.json';
 export const levels = [
   { id: 'easy', ms: 195, approach: 2.55, intensity: 1 },
   { id: 'normal', ms: 155, approach: 2.2, intensity: 2, chartVersion: 2 },
-  { id: 'hard', ms: 175, approach: 2.35, intensity: 3, chartVersion: 2 },
+  { id: 'hard', ms: 140, approach: 2.05, intensity: 3, chartVersion: 3 },
 ];
 
 export const filters = [{ id: 'all' }, ...levels];
@@ -49,23 +49,33 @@ export function makeChart(track, level) {
   const pattern = patterns[track.patternIndex];
   const notes = [];
   const lastNote = track.duration - .75;
+  const easy = level.id === 'easy';
+  const hard = level.id === 'hard';
+
   for (const [index, time] of track.beats.entries()) {
     if (time < 1.4 || time > lastNote) continue;
-    const hardSlot = index % 8;
-    const normalSlot = index % 16;
-    const slow = level.id !== 'normal';
-    if (slow && index % 2) continue;
-    if (level.id === 'hard' && hardSlot === 6) continue;
-    if (level.id === 'normal' && normalSlot === 9) continue;
+    const phraseBeat = index % 8;
+    const normalBeat = index % 16;
+    if (easy && index % 2) continue;
+    // Hard phrases leave a break after the first chord and a beat for the hold to continue.
+    if (hard && (phraseBeat === 3 || phraseBeat === 5)) continue;
+    if (level.id === 'normal' && normalBeat === 9) continue;
 
-    const finger = pattern[(slow ? index / 2 : index) % pattern.length];
-    const chord = level.id === 'hard' && hardSlot === 2;
-    const hold = (level.id === 'hard' && hardSlot === 4) || (level.id === 'normal' && normalSlot === 8);
-    const endTime = hold ? track.beats[index + 2] - .14 : null;
-    const pair = Math.floor(finger / 2) * 2;
+    const step = easy ? index / 2 : hard ? notes.length : index;
+    const finger = pattern[step % pattern.length];
+    const hold = hard ? phraseBeat === 4 : level.id === 'normal' && normalBeat === 8;
+    const endTime = hold ? track.beats[index + 2] - (hard ? .18 : .14) : null;
+    let fingers = [finger];
+
+    if (hard && (phraseBeat === 2 || phraseBeat === 6)) {
+      const phrase = Math.floor(index / 8);
+      const pair = (phrase + track.patternIndex + Number(phraseBeat === 6)) % 2 * 2;
+      fingers = [pair, pair + 1];
+    }
+
     notes.push({
       time,
-      fingers: chord ? [pair, pair + 1] : [finger],
+      fingers,
       endTime: endTime <= lastNote && endTime > time + .35 ? endTime : null,
     });
   }

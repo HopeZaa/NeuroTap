@@ -37,7 +37,7 @@ Third-party license texts for MediaPipe and the bundled fonts are in `public/lic
 
 - MediaPipe Hand Landmarker provides 21 landmarks. NeuroTap compares the thumb tip against the four fingertips using distances in the camera image scaled to palm size. [MediaPipe Hand Landmarker documentation](https://developers.google.com/edge/mediapipe/solutions/vision/hand_landmarker?tab=Web)
 - `public/tracks/` contains original Sound-generated instrumentals. The rhythm charts use beat timings measured from those recordings.
-- `public/art/` contains images generated with ImageGen. The lime ripple logo appears on the loading screen. Each track uses its cover as a dim background behind the note lanes. Hard tracks reach 174 BPM, but spread out the cues and use linked two-finger notes and holds. Normal includes shorter practice holds, and Easy uses single taps.
+- `public/art/` contains images generated with ImageGen. The lime ripple logo appears on the loading screen. Each track uses its cover as a dim background behind the note lanes. Hard tracks reach 174 BPM and use faster single taps, alternating two-finger notes, and holds, with a tighter timing window. Normal includes shorter practice holds, and Easy uses single taps.
 
 <details>
 <summary>Artwork prompts</summary>
