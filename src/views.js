@@ -69,7 +69,11 @@ export function trackCards(filter) {
       <span class="track-row">
         <span>
           <strong>${track.title}</strong>
-          <span class="track-meta">${track.genre} <i></i> ${track.bpm} BPM <i></i> ${formatDuration(track.duration)}</span>
+          <span class="track-meta">
+            ${track.genre}
+            <span class="track-stat"><span aria-hidden="true">♪</span> ${track.bpm} BPM</span>
+            <span class="track-stat"><span aria-hidden="true">◷</span> ${formatDuration(track.duration)}</span>
+          </span>
         </span>
         <span class="play-icon" aria-hidden="true">▶</span>
       </span>

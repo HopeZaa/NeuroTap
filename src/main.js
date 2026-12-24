@@ -17,7 +17,7 @@ const handLostMs = 135;
 const countdownMs = 3000;
 app.innerHTML = `
   <header class="site-header"><div class="header-content">
-    <button class="brand" data-action="home"><img class="brand-icon" src="${logo}" alt="" width="34" height="34">NeuroTap<span class="brand-period">.</span></button>
+    <button class="brand" data-action="home"><img class="brand-icon" src="${logo}" alt="" width="34" height="34">Neuro<span class="brand-accent">Tap.</span></button>
     <nav data-i18n-label="menu" aria-label="${t('menu')}">
       <button class="nav-current" data-action="back">${label('tracks')}</button>
       <button data-action="help">${label('howTo')}</button>
