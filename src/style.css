@@ -33,6 +33,8 @@ h1, h2, h3, p, ol, dl, dd { margin: 0; }
 a { color: inherit; text-decoration: none; }
 
 .site-header {
+  position: relative;
+  z-index: 1;
   border-bottom: 1px solid #2a2936;
   background: linear-gradient(110deg, #191923, #14141d 65%);
   box-shadow: 0 6px 24px #07071070;
@@ -53,6 +55,26 @@ nav .nav-current::after { content: ''; position: absolute; inset: auto 0 0; heig
 .overline i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px #c5fa7670; }
 
 #view { width: var(--page-width); margin: 27px auto 0; }
+#view:has(.library) { isolation: isolate; }
+#view:has(.library)::before {
+  position: fixed;
+  inset: -6vh -5vw;
+  z-index: -1;
+  pointer-events: none;
+  content: '';
+  background:
+    radial-gradient(ellipse 46% 35% at 10% 50%, #3ea8ff36, transparent 75%),
+    radial-gradient(ellipse 45% 45% at 88% 45%, #bb62f039, transparent 76%),
+    radial-gradient(ellipse 38% 33% at 55% 78%, #f459a025, transparent 78%);
+  opacity: .65;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #view:has(.library)::before { animation: ambient-drift 16s ease-in-out infinite alternate; }
+}
+@keyframes ambient-drift {
+  from { transform: translate3d(-2%, 2%, 0); opacity: .45; }
+  to { transform: translate3d(4%, -3%, 0); opacity: .85; }
+}
 .hero {
   min-height: clamp(360px, 29vw, 410px);
   border: 1px solid #544c68;
@@ -118,33 +140,34 @@ nav .nav-current::after { content: ''; position: absolute; inset: auto 0 0; heig
 .section-heading h2 { font-size: 29px; letter-spacing: -.03em; }
 .section-heading p { margin-top: 3px; color: var(--muted); font-size: 14px; }
 .library-controls { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
-.reset-scores-trigger { font-size: 13px; }
 .reset-scores-status:not(:empty) { margin-bottom: 12px; color: var(--accent); font-size: 13px; }
 .segments { display: flex; flex-wrap: wrap; gap: 7px; }
-.segments button {
-  --difficulty-color: var(--accent);
+.segments button, .reset-scores-trigger {
+  --chip-color: var(--accent);
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
   padding: 7px 13px;
   min-height: 37px;
-  border: 1px solid color-mix(in srgb, var(--difficulty-color) 19%, #302b40);
+  border: 1px solid color-mix(in srgb, var(--chip-color) 19%, #302b40);
   border-radius: 9px;
-  background: color-mix(in srgb, var(--difficulty-color) 8%, #191822);
-  color: var(--difficulty-color);
+  background: color-mix(in srgb, var(--chip-color) 8%, #191822);
+  color: var(--chip-color);
   font-size: 13px;
   font-weight: 650;
   white-space: nowrap;
 }
-.segments [data-level='easy'] { --difficulty-color: #81d0ff; }
-.segments [data-level='normal'] { --difficulty-color: #f5d477; }
-.segments [data-level='hard'] { --difficulty-color: #ffa2cb; }
-.segments button:hover { background: color-mix(in srgb, var(--difficulty-color) 17%, #191822); }
+.segments [data-level='easy'] { --chip-color: #81d0ff; }
+.segments [data-level='normal'] { --chip-color: #f5d477; }
+.segments [data-level='hard'] { --chip-color: #ffa2cb; }
+.reset-scores-trigger { --chip-color: #cfb7ff; }
+.reset-scores-trigger > [aria-hidden='true'] { font-size: 16px; line-height: 1; }
+.segments button:hover, .reset-scores-trigger:hover { background: color-mix(in srgb, var(--chip-color) 17%, #191822); }
 .segments button[aria-pressed='true'] {
-  border-color: color-mix(in srgb, var(--difficulty-color) 75%, #302b40);
-  background: color-mix(in srgb, var(--difficulty-color) 18%, #191822);
-  box-shadow: 0 0 11px color-mix(in srgb, var(--difficulty-color) 31%, transparent), inset 0 0 0 2px #141321;
+  border-color: color-mix(in srgb, var(--chip-color) 75%, #302b40);
+  background: color-mix(in srgb, var(--chip-color) 18%, #191822);
+  box-shadow: 0 0 11px color-mix(in srgb, var(--chip-color) 31%, transparent), inset 0 0 0 2px #141321;
 }
 .bars { display: flex; align-items: end; gap: 2px; }
 .bars i { width: 3px; border-radius: 1px; background: currentColor; height: 5px; }
@@ -348,7 +371,7 @@ dialog::backdrop { background: #0a0a12d9; }
   .section-heading h2 { font-size: 25px; }
   .track-grid { grid-template-columns: 1fr; gap: 10px; }
   .segments { max-width: 100%; }
-  .segments button { padding-inline: 11px; gap: 5px; }
+  .segments button, .reset-scores-trigger { padding-inline: 11px; gap: 5px; }
   .track { flex-direction: row; align-items: center; position: relative; padding: 7px; }
   .track .cover { height: 78px; width: 90px; flex: 0 0 90px; }
   .track-level { top: 11px; left: 11px; font-size: 10px; }

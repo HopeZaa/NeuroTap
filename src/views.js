@@ -42,8 +42,8 @@ export function libraryView(filter) {
               ${item.intensity ? `<span class="bars" aria-hidden="true" data-intensity="${item.intensity}"><i></i><i></i><i></i></span>` : ''}
               ${label(item.id)}</button>`).join('')}
           </div>
-          <button class="button button--quiet reset-scores-trigger" data-action="open-score-reset" aria-haspopup="dialog">
-            ${label('resetScores')}
+          <button class="reset-scores-trigger" type="button" data-action="open-score-reset" aria-haspopup="dialog">
+            <span aria-hidden="true">↻</span> ${label('resetScores')}
           </button>
         </div>
       </div>
