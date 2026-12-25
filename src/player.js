@@ -25,11 +25,6 @@ export class Player {
     return this.source ? Math.max(this.offset, this.context.currentTime - this.startsAt + this.offset) : this.offset;
   }
 
-  timeAt(timestamp) {
-    const delay = Math.max(0, performance.now() - timestamp) / 1000;
-    return Math.max(this.offset, this.time - delay);
-  }
-
   start() {
     this.stop();
     this.source = this.context.createBufferSource();

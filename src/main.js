@@ -14,7 +14,6 @@ const find = selector => document.querySelector(selector);
 const app = find('#app');
 const art = `${import.meta.env.BASE_URL}art/`;
 const handLostMs = 135;
-const extraTrackingWaitMs = 100;
 const countdownMs = 3000;
 app.innerHTML = `
   <header class="site-header"><div class="header-content">
@@ -100,24 +99,17 @@ function renderCameraCopy(state) {
   const tip = t(state.cameraTipKey);
   if (state.cameraStatus.textContent !== status) state.cameraStatus.textContent = status;
   if (state.cameraTip.textContent !== tip) state.cameraTip.textContent = tip;
-  const ready = String(state.cameraStatusKey === 'handDetected');
-  if (state.cameraStatus.dataset.ready !== ready) state.cameraStatus.dataset.ready = ready;
+  state.cameraStatus.dataset.ready = String(state.cameraStatusKey === 'handDetected');
 }
 
 function updateCameraUI(state, status, tip, active = [], contacts = active) {
-  if (state.cameraStatusKey !== status || state.cameraTipKey !== tip) {
-    state.cameraStatusKey = status;
-    state.cameraTipKey = tip;
-    renderCameraCopy(state);
-  }
-  state.fingerLights.forEach((light, i) => {
-    const touching = Boolean(active[i]);
-    if (touching === Boolean(state.activeFingers[i])) return;
-    light.classList.toggle('is-active', touching);
-    state.lanes[i].classList.toggle('is-active', touching);
-  });
+  state.cameraStatusKey = status;
+  state.cameraTipKey = tip;
   state.activeFingers = active;
   state.fingerContacts = contacts;
+  renderCameraCopy(state);
+  state.fingerLights.forEach((light, i) => light.classList.toggle('is-active', Boolean(active[i])));
+  state.lanes.forEach((lane, i) => lane.classList.toggle('is-active', Boolean(active[i])));
 }
 
 function switchLanguage(next) {
@@ -243,8 +235,7 @@ function openTrack(track) {
   view.innerHTML = gameView(track, roundLevel);
   const practice = track === null;
   const rhythm = practice ? null : new Rhythm(makeChart(track, roundLevel), roundLevel);
-  const playfield = find('#lanes');
-  const laneElements = [...playfield.querySelectorAll('.lane')];
+  const laneElements = [...view.querySelectorAll('.lane')];
   const state = {
     track, level: roundLevel, rhythm, practice, phase: 'intro', abort: new AbortController(),
     placement: 'missing', lastValid: -Infinity, audioReady: practice, manualPause: false,
@@ -254,14 +245,10 @@ function openTrack(track) {
     pauseButton: find('#pause-button'), judgment: find('#judgment'), progress: find('#progress-bar'),
     score: find('#score'), combo: find('#combo'), accuracy: find('#accuracy'), time: find('#time'),
     practiceStep: 0, practiceConfirmAt: null, practiceHint: 'practiceTip', practicePrompt: find('#practice-prompt'), practiceLabel: find('#practice-step'),
-    laneHeight: playfield.clientHeight, nextNote: 0, visibleNotes: new Set(),
     noteViews: (rhythm?.notes ?? []).flatMap(note => note.fingers.map((finger, index) => {
       const element = document.createElement('span');
       element.className = 'note';
-      if (note.endTime) {
-        element.classList.add('note--hold');
-        element.style.setProperty('--hold-height', `${(note.endTime - note.time) / roundLevel.approach * 92}%`);
-      }
+      if (note.endTime) element.classList.add('note--hold');
       if (note.fingers.length > 1) {
         element.classList.add('note--chord');
         if (index === 0) element.classList.add('note--linked');
@@ -272,10 +259,6 @@ function openTrack(track) {
     })),
   };
   round = state;
-  if (!practice) {
-    state.laneResize = new ResizeObserver(([entry]) => { state.laneHeight = entry.contentRect.height; });
-    state.laneResize.observe(playfield);
-  }
   renderOverlay(state);
   intro.showModal();
   state.frame = requestAnimationFrame(now => animate(state, now));
@@ -283,7 +266,7 @@ function openTrack(track) {
 
 function handFrame(state, data) {
   if (state !== round) return;
-  const { placement, taps, active, contacts = active, now, capturedAt = now } = data;
+  const { placement, taps, active, contacts = active, now } = data;
   const placed = placement === 'ready';
   state.placement = placement;
   if (placed) state.lastValid = now;
@@ -292,7 +275,7 @@ function handFrame(state, data) {
   } else {
     updateCameraUI(state, placed ? 'handDetected' : 'positionHand', hints[placement], active, contacts);
   }
-  if (state.phase !== 'playing' || capturedAt < state.playingSince) return;
+  if (state.phase !== 'playing') return;
   if (!placed) {
     state.rhythm?.cancelPendingTap();
     state.practiceConfirmAt = null;
@@ -300,11 +283,11 @@ function handFrame(state, data) {
   }
 
   if (state.practice) {
-    practiceTap(state, taps, contacts, capturedAt);
+    practiceTap(state, taps, contacts, now);
     return;
   }
 
-  const result = state.rhythm.handleFrame(taps, state.player.timeAt(capturedAt), active, contacts);
+  const result = state.rhythm.handleFrame(taps, state.player.time, active, contacts);
   if (result) flashJudgment(state, result, now);
 }
 
@@ -326,7 +309,6 @@ function canStartOrResume(state, now) {
 function startPlaying(state) {
   state.rhythm?.resumeHolds();
   state.player?.start();
-  state.playingSince = performance.now();
   state.phase = 'playing';
   state.pauseButton.disabled = false;
   if (state.practice) renderPractice(state);
@@ -363,7 +345,7 @@ function renderPractice(state) {
   const finger = fingers[step];
   state.lanes.forEach((lane, index) => lane.classList.toggle('practice-target', step === index));
   state.practiceLabel.textContent = t('step', { current: step + 1, total: fingers.length });
-  state.progress.style.transform = `scaleX(${step / fingers.length})`;
+  state.progress.style.width = `${step / fingers.length * 100}%`;
   state.practicePrompt.hidden = false;
   state.practicePrompt.firstElementChild.textContent = t('practiceTouch', { finger: t(finger.id).toLowerCase() });
   state.practicePrompt.firstElementChild.style.color = finger.color;
@@ -406,46 +388,27 @@ function practiceTap(state, taps, contacts, now) {
 }
 
 function drawNotes(state, time) {
-  if (state.phase === 'intro' || state.phase === 'calibrate') return;
-  if (state.drawnTime === time && state.drawnHeight === state.laneHeight) return;
-  state.drawnTime = time;
-  state.drawnHeight = state.laneHeight;
-
-  const approach = state.level.approach;
-  while (state.noteViews[state.nextNote]?.note.time <= time + approach) {
-    state.visibleNotes.add(state.noteViews[state.nextNote++]);
-  }
-
-  for (const noteView of state.visibleNotes) {
-    const { note, element } = noteView;
+  for (const { note, element } of state.noteViews) {
     const until = note.started ? 0 : note.time - time;
-    if (note.result || until < -.21) {
-      if (!element.hidden) element.hidden = true;
-      state.visibleNotes.delete(noteView);
+    const visible = !note.result && until <= state.level.approach && until >= -.21;
+    if (!visible || state.phase === 'intro' || state.phase === 'calibrate') {
+      element.hidden = true;
       continue;
     }
-
-    if (element.hidden) element.hidden = false;
-    const offset = -until / approach * state.laneHeight * .92;
-    element.style.setProperty('--note-y', `${offset}px`);
-    if (note.started) {
-      const remaining = Math.max(0, note.endTime - Math.max(time, note.time));
-      element.style.setProperty('--hold-height', `${remaining / approach * 92}%`);
-      element.classList.add('note--holding');
+    element.hidden = false;
+    element.style.top = `${86 - until / state.level.approach * 92}%`;
+    if (note.endTime) {
+      const length = Math.max(0, note.endTime - Math.max(time, note.time));
+      element.style.setProperty('--hold-height', `${length / state.level.approach * 92}%`);
+      element.classList.toggle('note--holding', Boolean(note.started));
     }
   }
-}
-
-function setText(element, value) {
-  if (element.textContent !== value) element.textContent = value;
 }
 
 function animate(state, now) {
   if (state !== round) return;
   const active = state.phase === 'playing' || state.phase === 'counting';
-  const waitingForFrame = state.placement === 'ready' && Number.isFinite(state.camera?.pendingAt);
-  const handGrace = handLostMs + (waitingForFrame ? extraTrackingWaitMs : 0);
-  const handLost = now - state.lastValid > handGrace;
+  const handLost = now - state.lastValid > handLostMs;
   if (active && (state.player?.isRunning === false || (handLost && (state.phase === 'counting' || requiresHand(state))))) {
     pause(state);
   }
@@ -485,21 +448,15 @@ function animate(state, now) {
       finishRound(state);
       return;
     }
-    // A frame captured within the hit window may still be processing.
-    const pendingAt = state.camera?.pendingAt;
-    const scoringTime = Number.isFinite(pendingAt) ? state.player.timeAt(pendingAt) : time;
-    const result = state.rhythm.advance(scoringTime, state.activeFingers, state.fingerContacts);
+    const result = state.rhythm.advance(time, state.activeFingers, state.fingerContacts);
     if (result) flashJudgment(state, result, now);
   }
   drawNotes(state, time);
-  setText(state.score, formatScore(state.rhythm.score));
-  setText(state.combo, String(state.rhythm.combo));
-  setText(state.accuracy, time > 0 ? `${state.rhythm.accuracy}%` : '—');
-  setText(state.time, formatDuration(time));
-  if (state.progressTime !== time) {
-    state.progressTime = time;
-    state.progress.style.transform = `scaleX(${Math.min(1, time / state.track.duration)})`;
-  }
+  state.score.textContent = formatScore(state.rhythm.score);
+  state.combo.textContent = state.rhythm.combo;
+  state.accuracy.textContent = time > 0 ? `${state.rhythm.accuracy}%` : '—';
+  state.time.textContent = formatDuration(time);
+  state.progress.style.width = `${Math.min(100, time / state.track.duration * 100)}%`;
   state.frame = requestAnimationFrame(next => animate(state, next));
 }
 
@@ -518,7 +475,6 @@ function closeRound() {
   const state = round;
   round = null;
   cancelAnimationFrame(state.frame);
-  state.laneResize?.disconnect();
   state.abort.abort();
   if (intro.open) intro.close();
   state.camera?.stop();
