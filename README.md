@@ -27,7 +27,7 @@ For a Git-connected Pages project, use `main` as the production branch, `npm run
 2. Hold your hand in view. When the camera detects it, the game counts down from three and starts automatically. The preview draws the detected hand landmarks in real time.
 3. As each note crosses the hit line, bring the corresponding fingertip very close to your thumb tip. Keep the other fingers away from your thumb. Separate the tips before the next tap.
 4. For a long note, keep your fingertip near your thumb until the bar ends. For linked notes, touch both fingertips to your thumb together at the hit line.
-5. If your hand leaves the frame, NeuroTap pauses. Bring your hand back to start a fresh countdown and resume from the same point.
+5. If your hand leaves the frame during the notes, NeuroTap pauses. Bring your hand back to count down and resume. After the final note, the track plays through to the results.
 
 Camera frames are processed inside the browser. The app requests video access only, closes the camera when you leave a round, and stores high scores locally by track and difficulty.
 

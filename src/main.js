@@ -143,7 +143,7 @@ function renderOverlay(state) {
   let message = paused ? 'pausedTip' : state.cameraTipKey;
   let action = '';
   let actionText = '';
-  if (state.cameraFailure) {
+  if (state.cameraFailure && requiresHand(state)) {
     action = 'retry-camera';
     actionText = 'retryCamera';
     message = state.cameraFailure;
@@ -214,8 +214,8 @@ async function openCamera(state) {
     session.stop();
     state.placement = 'missing';
     state.cameraFailure = cameraError(error);
-    if (state.phase === 'playing' || state.phase === 'counting') pause(state);
     updateCameraUI(state, 'cameraUnavailable', state.cameraFailure);
+    if (state.phase === 'counting' || (state.phase === 'playing' && requiresHand(state))) pause(state);
     renderOverlay(state);
   };
   const session = new Camera(find('#camera-video'), find('#camera-skeleton'), data => handFrame(state, data), onError);
@@ -270,7 +270,11 @@ function handFrame(state, data) {
   const placed = placement === 'ready';
   state.placement = placement;
   if (placed) state.lastValid = now;
-  updateCameraUI(state, placed ? 'handDetected' : 'positionHand', hints[placement], active, contacts);
+  if (!placed && state.phase === 'playing' && !requiresHand(state)) {
+    updateCameraUI(state, 'finishingTrack', 'finishingTrackTip');
+  } else {
+    updateCameraUI(state, placed ? 'handDetected' : 'positionHand', hints[placement], active, contacts);
+  }
   if (state.phase !== 'playing') return;
   if (!placed) {
     state.rhythm?.cancelPendingTap();
@@ -287,15 +291,28 @@ function handFrame(state, data) {
   if (result) flashJudgment(state, result, now);
 }
 
-function canCountDown(state, now) {
+function requiresHand(state) {
+  return state.phase === 'calibrate' || !state.rhythm?.canFinishWithoutHand(state.player?.time ?? 0);
+}
+
+function canStartOrResume(state, now) {
   return (state.phase === 'calibrate' || state.phase === 'paused')
-    && state.placement === 'ready'
-    && now - state.lastValid <= handLostMs
     && state.audioReady
     && (!state.player || state.player.isRunning)
-    && !state.cameraFailure
     && !state.manualPause
-    && !document.hidden;
+    && !document.hidden
+    && (!requiresHand(state) || (
+      !state.cameraFailure && state.placement === 'ready' && now - state.lastValid <= handLostMs
+    ));
+}
+
+function startPlaying(state) {
+  state.rhythm?.resumeHolds();
+  state.player?.start();
+  state.phase = 'playing';
+  state.pauseButton.disabled = false;
+  if (state.practice) renderPractice(state);
+  renderOverlay(state);
 }
 
 function countdown(state, now) {
@@ -391,21 +408,24 @@ function drawNotes(state, time) {
 function animate(state, now) {
   if (state !== round) return;
   const active = state.phase === 'playing' || state.phase === 'counting';
-  if (active && (now - state.lastValid > handLostMs || state.player?.isRunning === false)) pause(state);
+  const handLost = now - state.lastValid > handLostMs;
+  if (active && (state.player?.isRunning === false || (handLost && (state.phase === 'counting' || requiresHand(state))))) {
+    pause(state);
+  }
 
-  if (canCountDown(state, now)) countdown(state, now);
-  else if (state.phase === 'calibrate' || state.phase === 'paused') renderOverlay(state);
+  if (canStartOrResume(state, now)) {
+    if (requiresHand(state)) countdown(state, now);
+    else startPlaying(state);
+  } else if (state.phase === 'calibrate' || state.phase === 'paused') {
+    renderOverlay(state);
+  }
 
   if (state.phase === 'counting') {
     if (now >= state.endsAt) {
       if (state.placement !== 'ready') {
         pause(state);
       } else {
-        state.rhythm?.resumeHolds();
-        state.player?.start();
-        state.phase = 'playing';
-        if (state.practice) renderPractice(state);
-        renderOverlay(state);
+        startPlaying(state);
       }
     } else {
       const seconds = String(Math.ceil((state.endsAt - now) / 1000));

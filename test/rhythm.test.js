@@ -71,3 +71,27 @@ test('a sustained extra contact breaks a hold and a clean hold still scores', ()
   assert.equal(exact.advance(1.8, mask(0)), 'PERFECT');
   assert.equal(exact.score, 100);
 });
+
+test('a confirmed final tap lets the track finish without the hand, even before the hit line', () => {
+  const rhythm = new Rhythm([{ time: 1, fingers: [0] }], level);
+  rhythm.handleFrame([0], .91, mask(0));
+  assert.equal(rhythm.canFinishWithoutHand(.94), false);
+  assert.equal(rhythm.handleFrame([], .97, mask()), 'GOOD');
+  assert.equal(rhythm.canFinishWithoutHand(.97), true);
+});
+
+test('missing the final cue leaves the outro free to play while its miss is recorded', () => {
+  const rhythm = new Rhythm([{ time: 1, fingers: [0] }], level);
+  assert.equal(rhythm.canFinishWithoutHand(.99), false);
+  assert.equal(rhythm.canFinishWithoutHand(1), true);
+  assert.equal(rhythm.advance(1.16, mask()), 'MISS');
+});
+
+test('a final hold requires the hand until its end rather than its start', () => {
+  const rhythm = new Rhythm([{ time: 1, fingers: [0], endTime: 1.8 }], level);
+  rhythm.handleFrame([0], 1, mask(0));
+  rhythm.handleFrame([], 1.06, mask(0));
+  assert.equal(rhythm.canFinishWithoutHand(1.7), false);
+  assert.equal(rhythm.canFinishWithoutHand(1.8), true);
+  assert.equal(rhythm.advance(1.8, mask(0)), 'PERFECT');
+});

@@ -6,6 +6,7 @@ const holdEndGrace = .10;
 export class Rhythm {
   constructor(notes, level) {
     this.notes = notes.map(note => ({ ...note, result: null }));
+    this.lastActionTime = Math.max(0, ...notes.map(note => note.endTime ?? note.time));
     this.window = level.ms / 1000;
     this.pendingTap = null;
     this.score = 0;
@@ -19,6 +20,11 @@ export class Rhythm {
   get accuracy() {
     const judged = this.perfect + this.good + this.miss;
     return judged ? Math.round((this.perfect + this.good * 0.65) / judged * 100) : 0;
+  }
+
+  canFinishWithoutHand(time) {
+    // A late tap can still score at the end, but the audio can finish while it is judged.
+    return time >= this.lastActionTime || this.perfect + this.good + this.miss === this.notes.length;
   }
 
   judge(note, result) {
