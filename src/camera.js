@@ -129,7 +129,7 @@ export class Camera {
     if (this.canvas.width !== width || this.canvas.height !== height) {
       this.canvas.width = width;
       this.canvas.height = height;
-      this.canvas.parentElement.style.aspectRatio = `${width} / ${height}`;
+      this.canvas.parentElement.style.setProperty('--camera-aspect', `${width} / ${height}`);
     }
     const result = this.tracker.detectForVideo(this.video, now);
     const landmarks = result.landmarks[0];

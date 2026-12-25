@@ -118,10 +118,12 @@ export function gameView(track, level) {
       </section>
       <aside class="camera-panel" aria-labelledby="camera-title">
         <div class="camera-heading"><h2 id="camera-title">${label('cameraTitle')}</h2><span id="camera-status" class="camera-status" role="status">${t('cameraWaiting')}</span></div>
-        <div class="preview">
-          <video id="camera-video" muted playsinline></video>
-          <canvas id="camera-skeleton"></canvas>
-          <div class="frame-guide" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <div class="camera-frame">
+          <div class="preview">
+            <video id="camera-video" muted playsinline></video>
+            <canvas id="camera-skeleton"></canvas>
+            <div class="frame-guide" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          </div>
         </div>
         <p id="camera-tip" class="camera-tip" aria-live="polite">${t('cameraWaitingTip')}</p>
         <div id="finger-live" class="finger-live">${fingers.map(({ id, color }) =>

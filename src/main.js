@@ -126,7 +126,6 @@ function switchLanguage(next) {
 function renderOverlay(state) {
   const overlay = state.overlay;
   const { phase } = state;
-  overlay.closest('.game-layout').dataset.active = String(phase === 'playing' || phase === 'counting');
   overlay.hidden = phase === 'playing';
   if (overlay.hidden) return;
 
